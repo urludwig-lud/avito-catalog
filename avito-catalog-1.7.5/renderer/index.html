@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: https:; media-src 'self' blob:; connect-src 'none'; font-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>© MIMO & Ludwig & Kimi — Avito Catalog</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Навигация -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <span class="logo-shine">© MIMO & Ludwig & Kimi</span>
+        <br><span id="appVersion" style="font-size:11px;font-weight:400;opacity:0.7;">v — Avito Catalog</span>
+      </div>
+      <button class="nav-btn active" data-view="catalog">&#128230; Каталог</button>
+      <button class="nav-btn" data-view="collection">&#10003; Подборка (<span id="collCount">0</span>)</button>
+      <button class="nav-btn" data-view="stats">&#128200; Статистика</button>
+      <button class="nav-btn" data-view="settings">&#9881; Настройки</button>
+      <button id="btnTheme" class="nav-btn">&#9788; Светлая тема</button>
+      <div class="sidebar-bottom">
+        <button id="btnImportTxt" class="nav-btn nav-accent">&#128196; TXT Импорт</button>
+        <button id="btnAutoLink" class="nav-btn nav-accent">&#128279; Автопривязка TXT</button>
+        <button id="btnEnrichDiscogs" class="nav-btn nav-accent">&#127925; Обогатить Discogs</button>
+        <button id="btnImport" class="nav-btn">&#128228; Импорт JSON</button>
+        <button id="btnImportCsv" class="nav-btn">&#128202; Импорт CSV/Excel</button>
+        <button id="btnDownloadPhotos" class="nav-btn" title="Скачать фото по ссылкам из каталога (для выбранных или всех)">&#128229; Скачать фото</button>
+        <button id="btnCheckPrices" class="nav-btn" title="Проверить актуальные цены на Avito и записать историю">&#128201; Проверить цены</button>
+        <button id="btnUpdateMarket" class="nav-btn" title="Сверить цены каталога с рыночными ценами Discogs (бейджи «ниже/выше рынка»)">&#127757; Сверить с рынком</button>
+        <button id="btnRefresh" class="nav-btn">&#128260; Обновить</button>
+      </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="main">
+      <!-- Каталог -->
+      <div id="view-catalog" class="view active">
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="text" id="search" placeholder="Поиск по названию...">
+          </div>
+          <button id="btnToggleFilters" class="btn-action">&#9660; Фильтры</button>
+          <select id="sortBy" class="toolbar-select">
+            <option value="">Сортировка</option>
+            <option value="title-asc">Название А-Я</option>
+            <option value="title-desc">Название Я-А</option>
+            <option value="price-asc">Цена ↑</option>
+            <option value="price-desc">Цена ↓</option>
+            <option value="photos-asc">Фото ↑</option>
+            <option value="photos-desc">Фото ↓</option>
+            <option value="deal-asc">Сначала выгодные</option>
+          </select>
+          <button id="btnViewToggle" class="btn-action" title="Вид: сетка/список">&#9638;</button>
+          <button id="btnSelectAll" class="btn-action" title="Выбрать все">&#9745; Все</button>
+          <button id="btnFindDuplicates" class="btn-action" title="Найти дубликаты">&#128269; Дубли</button>
+          <button id="btnNoTxt" class="btn-action" title="Показать лоты без TXT (повторный клик — снять фильтр)">&#128196; Без TXT</button>
+          <button id="btnEnrichFiltered" class="btn-action" title="Обогатить Discogs видимые лоты без TXT">&#127925; Обогатить выборку</button>
+          <button id="btnCompare" class="btn-action" disabled>Сравнить (<span id="compareCount">0</span>)</button>
+          <button id="btnToolbarDiscogs" class="btn-action" title="Поиск на Discogs">&#127925; Discogs</button>
+          <div class="toolbar-sep"></div>
+          <button id="btnExportSelected" class="btn-action btn-accent" disabled>&#128193; В папку (<span id="selectedCount">0</span>)</button>
+          <button id="btnExportSelectedPdf" class="btn-action" disabled>PDF (<span id="selectedCountPdf">0</span>)</button>
+          <button id="btnExportSelectedCsv" class="btn-action" disabled>CSV</button>
+          <button id="btnExportSelectedXlsx" class="btn-action" disabled title="Выгрузить выбранное в Excel (.xlsx)">XLSX</button>
+          <div class="toolbar-sep"></div>
+          <button id="btnCompareCatalogs" class="btn-action" title="Сравнить с локальным каталогом">&#128194; Сравнение</button>
+          <button id="btnBarcodeScan" class="btn-action" title="Сканировать штрихкод камерой">&#128247; Штрихкод</button>
+        </div>
+
+        <!-- Расширенные фильтры -->
+        <div id="filtersPanel" class="filters-panel hidden">
+          <div class="filters-grid">
+            <div class="filter-group">
+              <label>Цена, &#8381;</label>
+              <div class="price-range">
+                <input type="number" id="priceFrom" placeholder="от">
+                <span>—</span>
+                <input type="number" id="priceTo" placeholder="до">
+              </div>
+            </div>
+            <div class="filter-group">
+              <label>Позиция на Авито</label>
+              <select id="filterPosition">
+                <option value="">Все</option>
+                <option value="1-10">Топ 10</option>
+                <option value="1-50">Топ 50</option>
+                <option value="51-100">51-100</option>
+                <option value="101-200">101-200</option>
+                <option value="201+">201+</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Город</label>
+              <select id="filterCity"><option value="">Все</option></select>
+            </div>
+            <div class="filter-group">
+              <label>Фото</label>
+              <select id="filterPhotos">
+                <option value="">Все</option>
+                <option value="1">1+</option>
+                <option value="3">3+</option>
+                <option value="5">5+</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Год</label>
+              <select id="filterYear"><option value="">Все</option></select>
+            </div>
+            <div class="filter-group">
+              <label>Жанр</label>
+              <select id="filterGenre"><option value="">Все</option></select>
+            </div>
+            <div class="filter-group">
+              <label>Страна</label>
+              <select id="filterCountry"><option value="">Все</option></select>
+            </div>
+            <div class="filter-group">
+              <label>Лейбл</label>
+              <select id="filterLabel"><option value="">Все</option></select>
+            </div>
+            <div class="filter-group">
+              <label>Состояние CD</label>
+              <select id="filterCondition"><option value="">Все</option></select>
+            </div>
+            <div class="filter-group">
+              <label>OBI</label>
+              <select id="filterObi">
+                <option value="">Все</option>
+                <option value="yes">С OBI</option>
+                <option value="no">Без OBI</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Формат</label>
+              <select id="filterFormat"><option value="">Все</option></select>
+            </div>
+            <div class="filter-group">
+              <label>TXT</label>
+              <select id="filterTxt">
+                <option value="">Все</option>
+                <option value="yes">С TXT</option>
+                <option value="no">Без TXT</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>По рынку</label>
+              <select id="filterMarket">
+                <option value="">Все</option>
+                <option value="below">Ниже рынка</option>
+                <option value="above">Выше рынка</option>
+                <option value="market">По рынку (±10%)</option>
+                <option value="checked">Есть сверка</option>
+                <option value="unchecked">Без сверки</option>
+              </select>
+            </div>
+            <div class="filter-group filter-actions">
+              <button id="resetFilters" class="btn-reset">Сбросить</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="catalog-header">
+          <span id="count" class="badge">0</span> товаров
+          <span id="belowMarketCount" class="market-count" title="Лотов ниже рынка Discogs (дешевле на 10% и более) в текущей выборке">ниже рынка: 0</span>
+        </div>
+        <div id="catalog" class="catalog"></div>
+      </div>
+
+      <!-- Подборка -->
+      <div id="view-collection" class="view hidden">
+        <div class="collection-header">
+          <h2>&#10003; Моя подборка</h2>
+          <div class="collection-actions">
+            <button id="btnCollExportPhotos" class="btn-action">Экспорт фото</button>
+            <button id="btnCollExportExcel" class="btn-action">Экспорт CSV</button>
+            <button id="btnCollExportPdf" class="btn-action">Экспорт PDF</button>
+            <button id="btnCollCatalogPdf" class="btn-action btn-accent" title="Вся подборка одним PDF-каталогом со всеми фото">&#128214; Каталог PDF</button>
+            <button id="btnCollExportDiscogs" class="btn-action" title="Экспорт в Discogs коллекцию">&#127925; В Discogs</button>
+            <button id="btnCollPrint" class="btn-action">Печать</button>
+            <button id="btnCollClear" class="btn-action btn-danger">Очистить</button>
+          </div>
+        </div>
+        <div id="collectionCatalog" class="catalog"></div>
+      </div>
+
+      <!-- Статистика -->
+      <div id="view-stats" class="view hidden">
+        <h2>&#128200; Статистика коллекции</h2>
+        <div id="statsContent" class="stats-content"></div>
+      </div>
+
+      <!-- Настройки -->
+      <div id="view-settings" class="view hidden">
+        <h2>&#9881; Настройки</h2>
+        <div class="settings-content">
+          <div class="setting-group">
+            <h3>&#128196; TXT-файлы</h3>
+            <p class="setting-desc">Папка с TXT-файлами для автоматического копирования при добавлении новых товаров</p>
+            <div class="setting-row">
+              <input type="text" id="settingTxtFolder" class="setting-input" placeholder="Выбери папку..." readonly>
+              <button id="btnSelectTxtFolder" class="btn-action">Выбрать</button>
+            </div>
+            <div class="setting-row">
+              <label class="setting-checkbox">
+                <input type="checkbox" id="settingAutoCopy">
+                <span>Автоматически копировать TXT при импорте новых товаров</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3>&#128194; Папка логов ошибок</h3>
+            <p class="setting-desc">Каталог для сохранения логов ошибок (парсинг, загрузка фото, API-запросы)</p>
+            <div class="setting-row">
+              <input type="text" id="settingErrorLogFolder" class="setting-input" placeholder="Выбери папку..." readonly>
+              <button id="btnSelectErrorLogFolder" class="btn-action">Выбрать</button>
+            </div>
+          </div>
+          <div class="setting-actions">
+            <button id="btnSaveSettings" class="btn-avito">Сохранить настройки</button>
+          </div>
+
+          <div class="setting-group">
+            <h3>&#127925; Discogs API</h3>
+            <p class="setting-desc">Токен для доступа к API Discogs (получить: discogs.com/settings/developers)</p>
+            <div class="setting-row">
+              <input type="text" id="settingDiscogsToken" class="setting-input" placeholder="Вставь токен Discogs...">
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3>&#129302; AI-оценка (Gemini / OpenRouter / OpenAI)</h3>
+            <p class="setting-desc">API-ключ для AI-анализа стоимости релизов. Поддерживает Google Gemini, OpenRouter (бесплатно, из РФ без VPN) или OpenAI.</p>
+            <div class="setting-row">
+              <select id="settingAiProvider" class="setting-input" style="width:auto;display:inline-block;margin-right:8px;">
+                <option value="gemini">Google Gemini</option>
+                <option value="openrouter">OpenRouter (бесплатно, без VPN)</option>
+                <option value="openai">OpenAI</option>
+              </select>
+              <input type="text" id="settingAiKey" class="setting-input" placeholder="Вставь API-ключ..." style="flex:1;">
+              <button type="button" id="btnToggleAiKey" class="btn-action" title="Показать/скрыть ключ" style="padding:6px 10px;">&#128065;</button>
+            </div>
+            <div class="setting-row" id="settingAiModelRow" style="margin-top:8px;align-items:center;">
+              <select id="settingAiModel" class="setting-input" style="width:auto;display:inline-block;margin-right:8px;">
+                <option value="gemini-3.6-flash">Gemini 3.6 Flash (новейшая, GA)</option>
+                <option value="gemini-3.5-flash" selected>Gemini 3.5 Flash (быстрая, рекомендуется)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (самая дешёвая)</option>
+                <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite (бюджетная)</option>
+                <option value="gemini-3-flash-preview">Gemini 3 Flash (preview)</option>
+                <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (preview, точная)</option>
+                <option value="gemini-3-pro-preview">Gemini 3 Pro (preview, точная)</option>
+                <option value="gemini-2.5-flash">Gemini 2.5 Flash (прошлое поколение)</option>
+                <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (прошлое поколение)</option>
+                <option value="gemini-2.5-pro">Gemini 2.5 Pro (прошлое поколение)</option>
+                <option value="gemini-flash-latest">Gemini Flash Latest (алиас на свежую flash)</option>
+                <option value="gemini-flash-lite-latest">Gemini Flash-Lite Latest (алиас)</option>
+                <option value="gemini-pro-latest">Gemini Pro Latest (алиас на свежую pro)</option>
+              </select>
+              <button id="btnCheckAiKey" class="btn-action">Проверить ключ</button>
+              <button id="btnRefreshAiModels" class="btn-action" title="Запросить у Google полный список моделей, доступных твоему ключу">🔄 Модели ключа</button>
+              <span id="aiCheckStatus" class="setting-status" style="margin-left:10px;"></span>
+            </div>
+            <div class="setting-row" id="settingAiRelayRow" style="margin-top:8px;">
+              <input type="text" id="settingAiRelay" class="setting-input" style="flex:1;"
+                placeholder="Адрес релея: https://...workers.dev/секрет (пусто — напрямую в Google)">
+            </div>
+            <p class="setting-desc" id="settingAiRelayDesc" style="margin-top:4px;">Из РФ Gemini API работает только через релей. Инструкция по развёртыванию: relay/README-RELAY.md</p>
+          </div>
+
+          <div class="setting-group">
+            <h3>&#128201; Мониторинг цен</h3>
+            <p class="setting-desc">Автоматически проверять актуальные цены на Avito при запуске приложения и записывать историю изменений</p>
+            <div class="setting-row">
+              <label class="setting-checkbox">
+                <input type="checkbox" id="settingAutoCheckPrices">
+                <span>Проверять цены при запуске</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3>&#128190; Бэкап данных</h3>
+            <p class="setting-desc">Создание и восстановление резервной копии всех данных</p>
+            <div class="setting-row" style="display:flex;gap:10px;">
+              <button id="btnBackup" class="btn-action">Создать бэкап</button>
+              <button id="btnRestore" class="btn-action">Восстановить из бэкапа</button>
+            </div>
+          </div>
+          <div id="settingsStatus" class="setting-status"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Модальное окно деталей -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <button class="modal-close">&times;</button>
+      <div class="modal-body">
+        <div class="gallery">
+          <button class="gallery-prev">&lsaquo;</button>
+          <div class="gallery-image-wrap">
+            <img id="galleryImage" src="" alt="">
+          </div>
+          <button class="gallery-next">&rsaquo;</button>
+          <div class="gallery-counter" id="galleryCounter">1 / 1</div>
+          <div class="gallery-thumbs" id="galleryThumbs"></div>
+        </div>
+        <div class="details">
+          <div class="details-header">
+            <h2 id="detailTitle"></h2>
+            <button id="btnSearchTitle" class="btn-icon" title="Найти в интернете">&#128269;</button>
+            <div class="details-actions">
+              <button id="btnToggleCollection" class="btn-icon" title="В подборку">&#10003;</button>
+              <button id="btnCompareAdd" class="btn-icon" title="Сравнить">&#9878;</button>
+              <button id="btnEditMeta" class="btn-icon" title="Редактировать">&#9998;</button>
+            </div>
+          </div>
+          <div class="detail-price" id="detailPrice"></div>
+          <div class="price-compare" id="priceCompare"></div>
+          <div class="detail-info">
+            <div class="info-row"><span class="info-label">Количество:</span> <span id="detailQty"></span></div>
+            <div class="info-row"><span class="info-label">Статус:</span> <span id="detailStatus"></span></div>
+            <div class="info-row"><span class="info-label">Город:</span> <span id="detailLocation"></span></div>
+            <div class="info-row"><span class="info-label">На Авито:</span> <span id="detailDays"></span></div>
+          </div>
+          <div class="detail-chips" id="detailChips"></div>
+
+          <!-- История цен -->
+          <div class="price-history-section" id="priceHistorySection">
+            <div class="txt-header">
+              <h3>&#128200; История цен</h3>
+              <div style="display:flex;gap:6px;">
+                <button id="btnCheckPriceSingle" class="btn-small" title="Проверить актуальную цену на Avito">&#8635; Обновить</button>
+                <button id="btnAddPrice" class="btn-small btn-accent" title="Добавить текущую цену">+ Текущая цена</button>
+              </div>
+            </div>
+            <canvas id="priceChart" class="price-chart" width="340" height="100"></canvas>
+            <div id="priceHistoryStats" class="price-history-stats"></div>
+            <div id="priceHistoryContent" class="price-history-content"></div>
+          </div>
+
+          <!-- Анализ цен по площадкам -->
+          <div class="price-analysis-section" id="priceAnalysisSection">
+            <div class="txt-header">
+              <h3>&#128176; Анализ цен</h3>
+              <button id="btnSearchPrices" class="btn-small btn-accent" title="Найти цены на всех площадках">Обновить</button>
+            </div>
+            <div id="priceAnalysisContent" class="price-analysis-content">
+              <div style="color:var(--text-secondary);font-size:11px;">Нажми "Обновить" для поиска цен на Avito, Мешке, Дастерео</div>
+            </div>
+          </div>
+
+          <!-- AI-анализ -->
+          <div class="ai-section">
+            <div class="txt-header">
+              <h3>&#129302; AI-оценка</h3>
+              <button id="btnAiAnalyze" class="btn-small btn-accent">Анализ</button>
+            </div>
+            <div id="aiAnalysisContent" class="ai-analysis-content">
+              <div style="color:var(--text-secondary);font-size:11px;">Нажми "Анализ" для AI-оценки стоимости</div>
+            </div>
+          </div>
+
+          <!-- TXT данные -->
+          <div id="txtSection" class="txt-section hidden">
+            <div class="txt-header">
+              <h3>&#128196; Данные релиза</h3>
+              <button id="btnRemoveTxt" class="btn-small btn-danger">&#10005;</button>
+            </div>
+            <div id="txtContent" class="txt-content"></div>
+          </div>
+          <div id="txtAttach" class="txt-attach">
+            <button id="btnAttachTxt" class="btn-action btn-small">+ Привязать TXT</button>
+          </div>
+          <div id="txtOpenSection" class="txt-open-section hidden">
+            <button id="btnOpenTxt" class="btn-action btn-small btn-accent">&#128196; Открыть TXT-файл</button>
+          </div>
+
+          <!-- Заметка -->
+          <div class="note-section">
+            <label class="note-label">&#128221; Заметка</label>
+            <textarea id="noteText" class="note-input" placeholder="Добавить заметку..." rows="2"></textarea>
+            <button id="btnSaveNote" class="btn-small">Сохранить</button>
+          </div>
+
+          <button id="btnGenListing" class="btn-avito" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);margin-bottom:6px;">&#128221; Описание для Avito</button>
+          <button id="openAvito" class="btn-avito">Открыть на Авито &rarr;</button>
+          <div class="discogs-search">
+            <div class="discogs-row">
+              <input type="text" id="discogsQuery" placeholder="Каталожный номер или название..." class="discogs-input">
+              <button id="openDiscogs" class="btn-discogs">Discogs &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Сканер штрихкодов -->
+  <div id="barcodeModal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-content" style="max-width:500px;height:auto;max-height:80vh;">
+      <button class="modal-close" onclick="document.getElementById('barcodeModal').classList.add('hidden');stopBarcodeScan()">&times;</button>
+      <div style="padding:16px;">
+        <h2 style="color:var(--accent);margin-bottom:12px;">&#128247; Сканер штрихкодов</h2>
+        <video id="barcodeVideo" style="width:100%;border-radius:8px;background:#000;max-height:400px;" autoplay playsinline></video>
+        <div id="barcodeStatus" style="margin-top:10px;text-align:center;color:var(--text-secondary);font-size:12px;">Наведи камеру на штрихкод</div>
+        <div id="barcodeResult" style="margin-top:10px;"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;">
+          <button id="btnBarcodeSearch" class="btn-action btn-accent" disabled>Найти релиз</button>
+          <button class="btn-action" onclick="document.getElementById('barcodeModal').classList.add('hidden');stopBarcodeScan()">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно сравнения -->
+  <div id="compareModal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-content modal-wide">
+      <button class="modal-close" onclick="document.getElementById('compareModal').classList.add('hidden')">&times;</button>
+      <h2 style="padding:16px 24px 0;color:var(--accent)">&#9878; Сравнение релизов</h2>
+      <div id="compareContent" class="compare-content"></div>
+    </div>
+  </div>
+
+  <script src="dup-detector.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
